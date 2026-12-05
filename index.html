@@ -60,7 +60,7 @@ small{color:#888;display:block;text-align:center;margin-top:35px}
 </div>
 
 <script>
-const API_KEY = "PUT_YOUR_TMDB_API_KEY_HERE";
+const API_KEY = "ae6c00a6f1f2f24eac1ad3713206a293";
 
 async function searchMovies(){
  const query=document.getElementById("query").value.trim();
@@ -69,7 +69,7 @@ async function searchMovies(){
 
  if(!query)return;
 
- if(API_KEY==="ae6c00a6f1f2f24eac1ad3713206a293"){
+ if(API_KEY==="PUT_YOUR_TMDB_API_KEY_HERE"){
   status.textContent="أضف مفتاح TMDB API داخل الكود أولاً";
   return;
  }
