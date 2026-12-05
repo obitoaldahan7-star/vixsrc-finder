@@ -7,50 +7,60 @@
 <title>VixSrc Finder</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;background:#10131c;color:white;
-  font-family:Arial,sans-serif;padding:25px 15px;
-}
+body{margin:0;background:#10131c;color:white;font-family:Arial;padding:25px 15px}
 .container{max-width:750px;margin:auto}
 h1{text-align:center;color:#e84343;font-size:32px}
-.sub{text-align:center;color:#aaa;margin-bottom:30px}
-.search{display:flex;gap:8px}
-input{
-  flex:1;min-width:0;padding:14px;border:1px solid #444;
-  border-radius:9px;background:#202635;color:white;font-size:16px;
+.sub{text-align:center;color:#aaa;margin-bottom:25px}
+input,select{
+ width:100%;padding:14px;border:1px solid #444;
+ border-radius:9px;background:#202635;color:white;font-size:16px;
 }
-button{
-  padding:12px 18px;border:0;border-radius:9px;
-  background:#e84141;color:white;font-weight:bold;cursor:pointer;
-}
+button{padding:13px;border:0;border-radius:9px;background:#e84141;color:white;font-weight:bold;cursor:pointer}
+.search{display:flex;gap:8px;margin-top:12px}
+.search input{flex:1;min-width:0}
+.search button{min-width:90px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.controls label{display:block;color:#aaa;font-size:13px;margin-bottom:6px}
 #status{text-align:center;color:#aaa;margin:20px}
-.results{display:grid;gap:14px;margin-top:20px}
-.movie{
-  display:flex;gap:15px;background:#202635;
-  padding:12px;border-radius:12px;align-items:center;
-}
-.movie img{
-  width:90px;height:130px;object-fit:cover;border-radius:7px;
-}
+.results{display:grid;gap:14px}
+.movie{display:flex;gap:14px;background:#202635;padding:12px;border-radius:12px;align-items:center}
+.movie img{width:90px;height:130px;object-fit:cover;border-radius:7px}
 .info{flex:1;min-width:0}
 .info h3{margin:0 0 8px}
 .info p{color:#aaa;font-size:13px}
-.link{display:block;direction:ltr;word-break:break-all;
-color:#8bbcff;margin:10px 0;font-size:13px}
+.link{display:block;direction:ltr;word-break:break-all;color:#8bbcff;margin:10px 0;font-size:13px}
 .actions{display:flex;gap:7px;flex-wrap:wrap}
 .actions button{font-size:12px;padding:9px}
 .open{background:#278b59}
-small{color:#888;display:block;text-align:center;margin-top:35px}
+small{display:block;text-align:center;color:#888;margin-top:35px}
 </style>
 </head>
 <body>
 <div class="container">
+
 <h1>VixSrc Finder</h1>
-<p class="sub">ابحث عن فيلم واحصل على رابط المشاهدة</p>
+<p class="sub">ابحث عن الأفلام والمسلسلات واحصل على روابط المشاهدة</p>
+
+<label>نوع المحتوى</label>
+<select id="type" onchange="changeType()">
+<option value="movie">أفلام Movie</option>
+<option value="tv">مسلسلات وبرامج TV Shows</option>
+</select>
+
+<div class="controls">
+<div>
+<label>الموسم Season</label>
+<input id="season" type="number" min="1" value="1">
+</div>
+<div>
+<label>الحلقة Episode</label>
+<input id="episode" type="number" min="1" value="1">
+</div>
+</div>
 
 <div class="search">
-<input id="query" placeholder="اكتب اسم الفيلم..." />
-<button onclick="searchMovies()">بحث</button>
+<input id="query" placeholder="اكتب اسم الفيلم أو المسلسل...">
+<button onclick="searchTitles()">بحث</button>
 </div>
 
 <p id="status"></p>
@@ -62,15 +72,23 @@ small{color:#888;display:block;text-align:center;margin-top:35px}
 <script>
 const API_KEY = "ae6c00a6f1f2f24eac1ad3713206a293";
 
-async function searchMovies(){
+function changeType(){
+ const type=document.getElementById("type").value;
+ document.getElementById("season").disabled=type==="movie";
+ document.getElementById("episode").disabled=type==="movie";
+}
+
+async function searchTitles(){
+
  const query=document.getElementById("query").value.trim();
- const results=document.getElementById("results");
+ const type=document.getElementById("type").value;
  const status=document.getElementById("status");
+ const results=document.getElementById("results");
 
  if(!query)return;
 
  if(API_KEY==="PUT_YOUR_TMDB_API_KEY_HERE"){
-  status.textContent="أضف مفتاح TMDB API داخل الكود أولاً";
+  status.textContent="أضف مفتاح TMDB API أولاً";
   return;
  }
 
@@ -78,28 +96,38 @@ async function searchMovies(){
  results.innerHTML="";
 
  try{
-  const url=`https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}&language=ar`;
+  const url=`https://api.themoviedb.org/3/search/${type}?api_key=${API_KEY}&query=${encodeURIComponent(query)}&language=ar`;
+
   const response=await fetch(url);
-  if(!response.ok)throw new Error("API Error");
+  if(!response.ok)throw new Error("HTTP "+response.status);
 
   const data=await response.json();
 
   if(!data.results.length){
-   status.textContent="لم يتم العثور على أفلام";
+   status.textContent="لم يتم العثور على نتائج";
    return;
   }
 
-  status.textContent=`تم العثور على ${data.results.length} نتيجة`;
+  status.textContent=`نتائج البحث: ${data.results.length}`;
 
-  data.results.forEach(movie=>{
-   const id=movie.id;
-   const title=movie.title || movie.original_title;
-   const year=movie.release_date?.slice(0,4)||"غير معروف";
-   const poster=movie.poster_path
-    ?`https://image.tmdb.org/t/p/w185${movie.poster_path}`
+  data.results.forEach(item=>{
+
+   const id=item.id;
+   const title=type==="movie"
+    ?(item.title||item.original_title)
+    :(item.name||item.original_name);
+
+   const year=(type==="movie"
+    ?item.release_date
+    :item.first_air_date)?.slice(0,4)||"غير معروف";
+
+   const poster=item.poster_path
+    ?`https://image.tmdb.org/t/p/w185${item.poster_path}`
     :"";
 
-   const link=`https:/vixsrc.to/movie/${id}/`;
+   const link=type==="movie"
+    ?`https://vixsrc.to/movie/${id}/`
+    :makeTVLink(id);
 
    const card=document.createElement("div");
    card.className="movie";
@@ -114,8 +142,8 @@ async function searchMovies(){
    const heading=document.createElement("h3");
    heading.textContent=title;
 
-   const date=document.createElement("p");
-   date.textContent=`سنة الإصدار: ${year} | TMDB ID: ${id}`;
+   const details=document.createElement("p");
+   details.textContent=`السنة: ${year} | TMDB ID: ${id}`;
 
    const address=document.createElement("span");
    address.className="link";
@@ -128,32 +156,41 @@ async function searchMovies(){
    copy.textContent="نسخ الرابط";
    copy.onclick=async()=>{
     try{
-     await navigator.clipboard.writeText(link);
+     await navigator.clipboard.writeText(address.textContent);
      copy.textContent="تم النسخ ✓";
     }catch(e){
-     address.textContent=link;
+     alert("تعذر النسخ");
     }
    };
 
    const open=document.createElement("button");
    open.className="open";
    open.textContent="فتح VixSrc";
-   open.onclick=()=>window.open(link,"_blank");
+   open.onclick=()=>window.open(address.textContent,"_blank");
 
    actions.append(copy,open);
-   info.append(heading,date,address,actions);
+   info.append(heading,details,address,actions);
    card.append(img,info);
    results.append(card);
   });
 
  }catch(error){
-  status.textContent="حدث خطأ في البحث. تحقق من مفتاح API والاتصال.";
+  status.textContent="خطأ في البحث: "+error.message;
  }
 }
 
+function makeTVLink(id){
+ const season=Math.max(1,parseInt(document.getElementById("season").value)||1);
+ const episode=Math.max(1,parseInt(document.getElementById("episode").value)||1);
+
+ return `https://vixsrc.to/tv/${id}/${season}/${episode}/`;
+}
+
 document.getElementById("query").addEventListener("keydown",e=>{
- if(e.key==="Enter")searchMovies();
+ if(e.key==="Enter")searchTitles();
 });
+
+changeType();
 </script>
 </body>
 </html>
